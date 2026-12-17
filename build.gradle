@@ -1,0 +1,93 @@
+// Reproduces melody-harp-1.4.0-mc26.2.jar byte for byte.
+import java.security.MessageDigest
+import java.time.LocalDateTime
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+plugins {
+    id 'java'
+}
+
+version = '1.4.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+// Signature-only stand-ins for the Minecraft / Fabric API classes the mod calls.
+// Compile-time only, never packed into the jar.
+sourceSets {
+    stubs
+}
+
+dependencies {
+    compileOnly sourceSets.stubs.output
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('compileJava') {
+    options.release = 21
+    options.debugOptions.debugLevel = 'source,lines'
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+def exactJar = tasks.register('exactJar') {
+    group = 'build'
+    description = 'Builds the mod jar with the original entry order, timestamps and manifest.'
+
+    def classesDir = tasks.named('compileJava').flatMap { it.destinationDirectory }
+    def modJson = file('src/main/resources/fabric.mod.json')
+    def out = layout.buildDirectory.file('libs/melody-harp-1.4.0-mc26.2.jar')
+    inputs.dir classesDir
+    inputs.file modJson
+    outputs.file out
+
+    doLast {
+        def classes = classesDir.get().asFile
+        def manifest = 'Manifest-Version: 1.0\r\nCreated-By: 21.0.13.1 (Ubuntu)\r\n\r\n'.getBytes('UTF-8')
+        def entries = [
+            ['META-INF/', null],
+            ['META-INF/MANIFEST.MF', manifest],
+            ['dev/', null],
+            ['dev/melodyharp/', null],
+            ['dev/melodyharp/MelodyHarp$Solver.class', new File(classes, 'dev/melodyharp/MelodyHarp$Solver.class').bytes],
+            ['dev/melodyharp/MelodyHarp.class', new File(classes, 'dev/melodyharp/MelodyHarp.class').bytes],
+            ['fabric.mod.json', modJson.bytes],
+        ]
+        def jarFile = out.get().asFile
+        jarFile.parentFile.mkdirs()
+        new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(jarFile))).withCloseable { zip ->
+            entries.each { name, data ->
+                def e = new ZipEntry(name as String)
+                e.timeLocal = LocalDateTime.of(2026, 12, 16, 20, 29, 0)
+                if (data == null) {
+                    e.method = ZipEntry.STORED
+                    e.size = 0
+                    e.compressedSize = 0
+                    e.crc = 0
+                }
+                if (name == 'META-INF/') e.extra = [0xfe, 0xca, 0, 0] as byte[]
+                zip.putNextEntry(e)
+                if (data != null) zip.write(data as byte[])
+                zip.closeEntry()
+            }
+        }
+        def sha = MessageDigest.getInstance('SHA-256').digest(jarFile.bytes).encodeHex().toString()
+        def expected = 'd43b1880a50a4fb68c8e918a20188a9d136272564d98e74f72a10890c2dd994c'
+        println "Built:    ${jarFile}"
+        println "SHA-256:  ${sha}"
+        println(sha == expected ? 'IDENTICAL to the original jar' : "DIFFERENT from the original (expected ${expected})")
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn exactJar
+}

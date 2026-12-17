@@ -1,0 +1,2 @@
+package net.fabricmc.fabric.api.client.screen.v1;
+import net.fabricmc.fabric.api.event.Event; import net.minecraft.client.gui.screens.Screen; public final class ScreenEvents { public static final Event<AfterInit> AFTER_INIT=null; public static Event<AfterTick> afterTick(Screen s){return null;} public interface AfterInit{void afterInit(net.minecraft.client.Minecraft c, Screen s,int w,int h);} public interface AfterTick{void afterTick(Screen s);} }

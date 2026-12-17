@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "melodyharp",
+  "version": "1.4.0",
+  "name": "Melody Harp",
+  "description": "Auto-plays Melody's Harp on Hypixel SkyBlock. Hold Shift to pause.",
+  "license": "CC0-1.0",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.melodyharp.MelodyHarp"] },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

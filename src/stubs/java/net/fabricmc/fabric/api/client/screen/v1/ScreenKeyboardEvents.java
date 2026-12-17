@@ -1,0 +1,2 @@
+package net.fabricmc.fabric.api.client.screen.v1;
+import net.fabricmc.fabric.api.event.Event; import net.minecraft.client.gui.screens.Screen; import net.minecraft.client.input.KeyEvent; public final class ScreenKeyboardEvents { public static Event<AfterKeyPress> afterKeyPress(Screen s){return null;} public static Event<AfterKeyRelease> afterKeyRelease(Screen s){return null;} public interface AfterKeyPress{void afterKeyPress(Screen s, KeyEvent e);} public interface AfterKeyRelease{void afterKeyRelease(Screen s, KeyEvent e);} }
